@@ -52,24 +52,21 @@ public unsafe class TurboHotbars : PluginModule
         var isPressed = InputData.isInputIDPressed.Original(inputData, id);
         var isHeld = inputData->IsInputIDHeld(id);
         var useHeld = info.IsReady && (ReAction.Config.EnableTurboHotbarsOutOfCombat || DalamudApi.Condition[ConditionFlag.InCombat]);
-        var ret = useHeld ? isHeld : (bool)isPressed;
+        var ret = isPressed || (useHeld && isHeld);
 
         if (ret)
         {
             info.RepeatDelay = isPressed && ReAction.Config.InitialTurboHotbarInterval > 0 ? ReAction.Config.InitialTurboHotbarInterval : ReAction.Config.TurboHotbarInterval;
             info.LastPress.Restart();
         }
-        else if (isHeld != info.LastFrameHeld)
+        else if (!isHeld)
         {
-            if (isHeld && isAnyTurboRunning)
-            {
-                info.RepeatDelay = 200;
-                info.LastPress.Restart();
-            }
-            else
-            {
-                info.LastPress.Reset();
-            }
+            info.LastPress.Reset();
+        }
+        else if (!info.LastFrameHeld && isAnyTurboRunning)
+        {
+            info.RepeatDelay = 200;
+            info.LastPress.Restart();
         }
 
         info.LastFrameHeld = isHeld;
